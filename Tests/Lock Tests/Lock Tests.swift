@@ -22,7 +22,7 @@ extension `Lock Tests` {
             enum Failure: Swift.Error { case refused }
             let lock = Lock(0)
             #expect(throws: Failure.refused) {
-                try lock.withLock { (value: inout Int) throws(Failure) -> Void in
+                try lock.withLock { (value: inout Int) throws(Failure) in
                     value = 7
                     throw .refused
                 }

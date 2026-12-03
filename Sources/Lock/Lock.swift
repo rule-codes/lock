@@ -30,6 +30,8 @@ extension Lock where Value: ~Copyable {
     }
 
     @unsafe
+    // swift-linter:disable:next compound identifier
+    // REASON: mirrors os.OSAllocatedUnfairLock.withLockUnchecked(_:), the unchecked twin of withLock.
     public func withLockUnchecked<Result: ~Copyable, Failure: Swift.Error>(
         _ body: (inout Value) throws(Failure) -> Result
     ) throws(Failure) -> Result {
