@@ -1,8 +1,0 @@
-description: "One lock over a value: Mutex where the platform has it, an atomic spin lock under Embedded Swift."
-topics:
-  - primitives
-  - lock
-homepage: "https://rule.codes"
-readme:
-  family: E
-class: atom
