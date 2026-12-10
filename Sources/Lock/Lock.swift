@@ -2,7 +2,7 @@ internal import Synchronization
 
 public final class Lock<Value: ~Copyable>: Sendable {
     #if hasFeature(Embedded)
-        private let locked = Atomic<Bool>(false)
+        private let spin = Spin()
     #else
         private let mutex = Mutex<Void>(())
     #endif
@@ -19,8 +19,8 @@ extension Lock where Value: ~Copyable {
         _ body: (inout sending Value) throws(Failure) -> sending Result
     ) throws(Failure) -> sending Result {
         #if hasFeature(Embedded)
-            acquire()
-            defer { release() }
+            spin.acquire()
+            defer { spin.release() }
             return try unsafe body(&value)
         #else
             return try mutex.withLock { _ throws(Failure) -> sending Result in
@@ -36,8 +36,8 @@ extension Lock where Value: ~Copyable {
         _ body: (inout Value) throws(Failure) -> Result
     ) throws(Failure) -> Result {
         #if hasFeature(Embedded)
-            acquire()
-            defer { release() }
+            spin.acquire()
+            defer { spin.release() }
             return try unsafe body(&value)
         #else
             return try mutex.withLock { _ throws(Failure) -> Result in
@@ -46,20 +46,3 @@ extension Lock where Value: ~Copyable {
         #endif
     }
 }
-
-#if hasFeature(Embedded)
-    extension Lock where Value: ~Copyable {
-        private func acquire() {
-            while !locked.compareExchange(
-                expected: false,
-                desired: true,
-                successOrdering: .acquiring,
-                failureOrdering: .relaxed
-            ).exchanged {}
-        }
-
-        private func release() {
-            locked.store(false, ordering: .releasing)
-        }
-    }
-#endif

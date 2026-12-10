@@ -12,15 +12,28 @@ let package = Package(
         .visionOS(.v27),
     ],
     products: [
-        .library(name: "Lock", targets: ["Lock"])
+        .library(name: "Lock", targets: ["Lock"]),
+        .library(name: "Lock Test Support", targets: ["Lock Test Support"]),
     ],
     targets: [
-        .target(name: "Lock"),
+        .target(
+            name: "Lock",
+            path: "Sources/Lock"
+        ),
+        .target(
+            name: "Lock Test Support",
+            dependencies: [
+                .target(name: "Lock")
+            ],
+            path: "Tests/Support"
+        ),
         .testTarget(
             name: "Lock Tests",
             dependencies: [
-                .target(name: "Lock")
-            ]
+                .target(name: "Lock"),
+                .target(name: "Lock Test Support"),
+            ],
+            path: "Tests/Lock Tests"
         ),
     ],
     swiftLanguageModes: [.v6]
