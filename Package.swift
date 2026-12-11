@@ -27,6 +27,14 @@ let package = Package(
             ],
             path: "Tests/Support"
         ),
+        .executableTarget(
+            name: "Lock Embedded Tests",
+            dependencies: [
+                .target(name: "Lock"),
+                .target(name: "Lock Test Support"),
+            ],
+            path: "Tests/Lock Embedded Tests"
+        ),
         .testTarget(
             name: "Lock Tests",
             dependencies: [
