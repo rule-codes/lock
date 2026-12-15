@@ -8,3 +8,5 @@ precondition(Lock<Int>.Laws.failure({ 7 }, update: { $0 = 1 }, throwing: Failure
 precondition(Lock<Token>.Laws.failure({ Token(id: 7) }, update: { $0.id += 1 }, throwing: Failure.refused, observe: { $0.id }))
 precondition(Lock<Int>.Laws.unchecked({ 7 }, update: { $0 *= 3 }, observe: { $0 }))
 precondition(Lock<Token>.Laws.unchecked({ Token(id: 7) }, update: { $0.id *= 3 }, observe: { $0.id }))
+precondition(Lock<Int>.Laws.availability { 7 })
+precondition(Lock<Token>.Laws.availability { Token(id: 7) })

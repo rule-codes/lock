@@ -55,4 +55,12 @@ extension Lock.Laws where Value: ~Copyable {
         return unsafe lock.withLockUnchecked { value in observe(value) } == observe(expected)
             && lock.withLock { value in observe(value) } == observe(expected)
     }
+
+    @inlinable
+    public static func availability(_ make: () -> sending Value) -> Bool {
+        let lock = Lock(make())
+        let refused = lock.withLock { _ in lock.withLockIfAvailable { _ in true } == nil }
+        let granted = lock.withLockIfAvailable { _ in true } == true
+        return refused && granted
+    }
 }

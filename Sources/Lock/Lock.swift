@@ -1,50 +1,63 @@
-internal import Synchronization
+#if hasFeature(Embedded)
+    @_staticExclusiveOnly
+    public struct Lock<Value: ~Copyable>: ~Copyable {
+        @usableFromInline
+        let spin = Spin()
 
-public final class Lock<Value: ~Copyable>: Sendable {
-    #if hasFeature(Embedded)
-        private let spin = Spin()
-    #else
-        // swift-linter:disable:next lock without reason
-        // REASON: Lock is the fleet's lock, so it has to hold one: an actor would make withLock asynchronous, and an atomic cannot hold a Value of any type. The standard library's Mutex is the lock every hosted platform has.
-        private let mutex = Mutex<Void>(())
-    #endif
-    // SAFETY: `value` is read and written only while the lock is held, inside `withLock` or `withLockUnchecked`.
-    nonisolated(unsafe) private var value: Value
+        @usableFromInline
+        let cell: Cell
 
-    public init(_ value: consuming sending Value) {
-        unsafe self.value = value
+        @inlinable
+        public init(_ initialValue: consuming sending Value) {
+            cell = Cell(initialValue)
+        }
     }
-}
+
+    // swift-linter:disable:next unchecked sendable without reason
+    // REASON: `spin` guards every access to `cell`: `withLock` and `withLockIfAvailable` reach the value only while it is held.
+    // swift-linter:disable:next unconditional unchecked sendable
+    // REASON: a lock may hold any value, as the standard library's `Mutex` does: the value is handed in and out as `sending`, and only one thread reaches it at a time.
+    extension Lock: @unchecked Sendable where Value: ~Copyable {}
+
+    extension Lock where Value: ~Copyable {
+        @inlinable
+        public borrowing func withLock<Result: ~Copyable, Failure: Swift.Error>(
+            _ body: (inout sending Value) throws(Failure) -> sending Result
+        ) throws(Failure) -> sending Result {
+            spin.acquire()
+            defer { spin.release() }
+            return try unsafe body(&cell.address.pointee)
+        }
+
+        @inlinable
+        // swift-linter:disable:next compound identifier
+        // REASON: the name is the one the standard library's `Mutex` gives this operation, so `Lock` has the shape of `Mutex`.
+        public borrowing func withLockIfAvailable<Result: ~Copyable, Failure: Swift.Error>(
+            _ body: (inout sending Value) throws(Failure) -> sending Result
+        ) throws(Failure) -> sending Result? {
+            guard spin.attempt() else { return nil }
+            defer { spin.release() }
+            return try unsafe body(&cell.address.pointee)
+        }
+    }
+#else
+    public import Synchronization
+
+    public typealias Lock = Synchronization.Mutex
+#endif
 
 extension Lock where Value: ~Copyable {
-    public func withLock<Result: ~Copyable, Failure: Swift.Error>(
-        _ body: (inout sending Value) throws(Failure) -> sending Result
-    ) throws(Failure) -> sending Result {
-        #if hasFeature(Embedded)
-            spin.acquire()
-            defer { spin.release() }
-            return try unsafe body(&value)
-        #else
-            return try mutex.withLock { _ throws(Failure) -> sending Result in
-                try unsafe body(&value)
-            }
-        #endif
-    }
-
     @unsafe
+    @inlinable
     // swift-linter:disable:next compound identifier
     // REASON: mirrors os.OSAllocatedUnfairLock.withLockUnchecked(_:), the unchecked twin of withLock.
-    public func withLockUnchecked<Result: ~Copyable, Failure: Swift.Error>(
+    public borrowing func withLockUnchecked<Result: ~Copyable, Failure: Swift.Error>(
         _ body: (inout Value) throws(Failure) -> Result
     ) throws(Failure) -> Result {
-        #if hasFeature(Embedded)
-            spin.acquire()
-            defer { spin.release() }
-            return try unsafe body(&value)
-        #else
-            return try mutex.withLock { _ throws(Failure) -> Result in
-                try unsafe body(&value)
-            }
-        #endif
+        try withLock { (value: inout sending Value) throws(Failure) -> sending Result in
+            // SAFETY: the caller of this unsafe call states that the result does not reach the value outside the lock.
+            nonisolated(unsafe) let result = try body(&value)
+            return unsafe result
+        }
     }
 }

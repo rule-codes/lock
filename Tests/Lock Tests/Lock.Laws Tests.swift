@@ -52,6 +52,12 @@ extension `Lock.Laws Tests`.`Every lock keeps the laws of Lock` {
     }
 
     @Test
+    func `a held lock refuses a body that asks only if it is available`() {
+        #expect(Lock<Int>.Laws.availability { 7 })
+        #expect(Lock<Token>.Laws.availability { Token(id: 7) })
+    }
+
+    @Test
     func `at most one body runs at a time and no write is lost`() async {
         let integer = await Lock<Int>.Laws.exclusion({ 0 }, update: { $0 += 1 }, observe: { $0 })
         let token = await Lock<Token>.Laws.exclusion({ Token(id: 0) }, update: { $0.id += 1 }, observe: { $0.id })

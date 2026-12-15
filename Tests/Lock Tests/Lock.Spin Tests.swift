@@ -25,6 +25,18 @@ extension `Lock.Spin Tests` {
         }
 
         @Test
+        func `a held spin lock refuses an attempt and a released one grants it`() {
+            let spin = Lock<Int>.Spin()
+            spin.acquire()
+            let refused = !spin.attempt()
+            spin.release()
+            let granted = spin.attempt()
+            spin.release()
+            #expect(refused)
+            #expect(granted)
+        }
+
+        @Test
         func `at most one holder at a time and no write is lost`() async {
             let guarded = Guarded()
             await withTaskGroup(of: Void.self) { group in

@@ -18,7 +18,11 @@ let package = Package(
     targets: [
         .target(
             name: "Lock",
-            path: "Sources/Lock"
+            path: "Sources/Lock",
+            swiftSettings: [
+                .enableExperimentalFeature("RawLayout"),
+                .enableExperimentalFeature("StaticExclusiveOnly"),
+            ]
         ),
         .target(
             name: "Lock Test Support",

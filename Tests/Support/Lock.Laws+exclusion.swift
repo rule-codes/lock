@@ -1,6 +1,5 @@
 #if !hasFeature(Embedded)
     public import Lock
-    internal import Synchronization
 
     extension Lock.Laws where Value: ~Copyable {
 
@@ -12,17 +11,17 @@
         ) async -> Bool {
             var expected = make()
             for _ in 0..<(8 * 1_000) { update(&expected) }
-            let lock = Lock(make())
-            let overlapped = await Occupancy.overlapped { occupancy in
+            let occupancy = Occupancy(make())
+            await occupancy.contend { occupancy in
                 for _ in 0..<1_000 {
-                    lock.withLock { value in
+                    occupancy.lock.withLock { value in
                         occupancy.enter()
                         update(&value)
                         occupancy.leave()
                     }
                 }
             }
-            return !overlapped && lock.withLock { value in observe(value) } == observe(expected)
+            return !occupancy.overlapped && occupancy.lock.withLock { value in observe(value) } == observe(expected)
         }
     }
 #endif

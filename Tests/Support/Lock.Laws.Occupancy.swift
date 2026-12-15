@@ -1,18 +1,28 @@
 #if !hasFeature(Embedded)
-    internal import Synchronization
+    public import Lock
 
     extension Lock.Laws where Value: ~Copyable {
 
         @usableFromInline
         final class Occupancy: Sendable {
+            @usableFromInline
+            let lock: Lock<Value>
             private let inside = Atomic<Int>(0)
             private let overlaps = Atomic<Int>(0)
 
-            private init() {}
+            @usableFromInline
+            init(_ value: consuming sending Value) {
+                lock = Lock(value)
+            }
         }
     }
 
     extension Lock.Laws.Occupancy where Value: ~Copyable {
+
+        @usableFromInline
+        var overlapped: Bool {
+            overlaps.load(ordering: .relaxed) != 0
+        }
 
         @usableFromInline
         func enter() {
@@ -27,16 +37,12 @@
         }
 
         @usableFromInline
-        static func overlapped(
-            _ work: @escaping @Sendable (Lock.Laws.Occupancy) -> Void
-        ) async -> Bool {
-            let occupancy = Lock.Laws.Occupancy()
+        func contend(_ work: @escaping @Sendable (Lock<Value>.Laws.Occupancy) -> Void) async {
             await withTaskGroup(of: Void.self) { group in
                 for _ in 0..<8 {
-                    group.addTask { work(occupancy) }
+                    group.addTask { work(self) }
                 }
             }
-            return occupancy.overlaps.load(ordering: .relaxed) != 0
         }
     }
 #endif
