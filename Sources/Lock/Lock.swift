@@ -54,10 +54,9 @@ extension Lock where Value: ~Copyable {
     public borrowing func unchecked<Result: ~Copyable, Failure: Swift.Error>(
         _ body: (inout Value) throws(Failure) -> Result
     ) throws(Failure) -> Result {
-        try withLock { (value: inout sending Value) throws(Failure) -> sending Result in
-            // SAFETY: the caller of this unsafe call states that the result does not reach the value outside the lock.
-            nonisolated(unsafe) let result = try body(&value)
-            return unsafe result
+        let handed = try withLock { (value: inout sending Value) throws(Failure) -> Handed<Result> in
+            Handed(try body(&value))
         }
+        return handed.value
     }
 }
