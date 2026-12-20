@@ -36,7 +36,7 @@ extension `Lock.Spin Tests` {
             #expect(granted)
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `at most one holder at a time and no write is lost`() async {
             let guarded = Guarded()
             await withTaskGroup(of: Void.self) { group in
