@@ -5,6 +5,7 @@
 
         @usableFromInline
         final class Occupancy: Sendable {
+            // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
             @usableFromInline
             let lock: Lock<Value>
             private let inside = Atomic<Int>(0)

@@ -8,6 +8,7 @@ extension `Lock.Spin Tests` {
     @Suite
     struct Test {
         final class Guarded: Sendable {
+            // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
             let spin = Lock<Int>.Spin()
             let inside = Atomic<Int>(0)
             let overlaps = Atomic<Int>(0)
@@ -17,6 +18,7 @@ extension `Lock.Spin Tests` {
 
         @Test
         func `a released spin lock can be acquired again`() {
+            // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
             let spin = Lock<Int>.Spin()
             for _ in 0..<3 {
                 spin.acquire()
@@ -26,6 +28,7 @@ extension `Lock.Spin Tests` {
 
         @Test
         func `a held spin lock refuses an attempt and a released one grants it`() {
+            // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
             let spin = Lock<Int>.Spin()
             spin.acquire()
             let refused = !spin.attempt()

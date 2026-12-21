@@ -4,6 +4,7 @@
     import Testing
 
     extension Allocations {
+        // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
         static let lock = Lock<Int>(0)
 
         @Test

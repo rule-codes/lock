@@ -16,6 +16,7 @@ extension Lock.Laws where Value: ~Copyable {
     ) -> Bool {
         var expected = make()
         update(&expected)
+        // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
         let lock = Lock(make())
         lock.withLock { value in update(&value) }
         return lock.withLock { value in observe(value) } == observe(expected)
@@ -30,6 +31,7 @@ extension Lock.Laws where Value: ~Copyable {
     ) -> Bool {
         var expected = make()
         update(&expected)
+        // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
         let lock = Lock(make())
         do throws(Failure) {
             try lock.withLock { (value: inout sending Value) throws(Failure) in
@@ -50,6 +52,7 @@ extension Lock.Laws where Value: ~Copyable {
     ) -> Bool {
         var expected = make()
         update(&expected)
+        // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
         let lock = Lock(make())
         unsafe lock.unchecked { value in update(&value) }
         return unsafe lock.unchecked { value in observe(value) } == observe(expected)
@@ -58,6 +61,7 @@ extension Lock.Laws where Value: ~Copyable {
 
     @inlinable
     public static func availability(_ make: () -> sending Value) -> Bool {
+        // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
         let lock = Lock(make())
         let refused = lock.withLock { _ in lock.attempt { _ in true } == nil }
         let granted = lock.attempt { _ in true } == true
