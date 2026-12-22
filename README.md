@@ -4,6 +4,14 @@ Use the Lock module when a value is shared between threads and every read and wr
 
 Class: atom.
 
+Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence), from €1,000 a year.
+
+## Install
+
+- `.package(url: "https://github.com/rule-codes/lock", branch: "main")`
+- `.product(name: "Lock", package: "lock")`
+- `.product(name: "Lock Test Support", package: "lock")`
+
 ## Products
 
 - `Lock` (library)
@@ -21,10 +29,15 @@ Class: atom.
 
 ### Lock
 
-- `Lock` (class)
+- `Lock` (typealias)
+
+### Lock_Test_Support
+
+- `Mutex.Laws` (enum)
 
 ## Laws
 
+- `Lock.Laws.availability(_:)`
 - `Lock.Laws.exclusion(_:update:observe:)`
 - `Lock.Laws.failure(_:update:throwing:observe:)`
 - `Lock.Laws.unchecked(_:update:observe:)`
