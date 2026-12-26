@@ -2,7 +2,6 @@ public import Lock
 
 extension Lock where Value: ~Copyable {
 
-    @frozen
     public enum Laws {}
 }
 
